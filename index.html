@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VirtualPalace Lab</title>
+<meta name="claude:search" content="Journal d'essais d'un photographe 360°, né d'un UnitedXR off, qui tente de transformer des panoramas de visite virtuelle en scènes 3D par Gaussian splatting. On tourne dans un panorama 360, on entre dans trois splats calculés, on lit les leçons de chaque essai. Page sombre de laboratoire photo, avec captures de nuages de caméras et invitation à un studio d'essai.">
+<link rel="stylesheet" href="lib/pannellum.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","gs3d":"./lib/gaussian-splats-3d.module.js"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#140d1c;--bg2:#1d1428;--ink:#f3eef7;--mute:#b9aec6;--acc:#ff8a2a;--line:#33274180}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Syne,Inter,sans-serif;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(28px,4vw,44px)}h3{font-size:22px}
+a{color:var(--acc)}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}.t{max-width:68ch}
+section{padding:72px 0}
+img{display:block;width:100%;border-radius:10px}
+figcaption{font-size:13.5px;color:var(--mute);margin-top:8px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--acc);color:#1a0e05;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px #ffffff55}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{position:relative;height:min(88vh,820px);min-height:520px}
+#pano{position:absolute;inset:0}
+#hero .ov{position:absolute;inset:auto 0 0 0;padding:120px 0 40px;background:linear-gradient(transparent,#140d1ccc 45%,var(--bg));pointer-events:none}
+#hero h1{font-size:clamp(40px,7vw,84px);margin:0}
+#hero p{color:var(--mute);max-width:60ch;margin:10px 0 22px}
+#hero .ov .btn{pointer-events:auto}
+#hero .tip{position:absolute;top:16px;right:16px;background:#000a;padding:6px 12px;border-radius:999px;font-size:13px}
+#hero .mark{position:absolute;top:18px;left:20px;width:clamp(150px,20vw,250px);border-radius:0;filter:drop-shadow(0 1px 8px #000c);pointer-events:none}
+.nd{width:clamp(100px,12vw,150px);border-radius:0;margin:0 0 10px -6px;animation:fl 7s ease-in-out infinite}
+@keyframes fl{50%{transform:translate(8px,-8px)}}
+</style>
+<header id="hero">
+  <div id="pano"></div>
+  <img class="mark" src="images/logo-virtualpalace-blanc.png" alt="VirtualPalace">
+  <span class="tip">Glissez pour regarder autour de vous</span>
+  <div class="ov"><div class="w">
+    <h1>VirtualPalace Lab</h1>
+    <p>Journal d'essais, Bruxelles, décembre 2026. Peut-on transformer les panoramas 360° d'une visite virtuelle en scène 3D où l'on se déplace librement ? Six essais, aucun splat exploitable, et pour chaque échec une raison. Au bout, une question pour vous.</p>
+    <a class="btn" href="https://virtualpalace.github.io/visite-360-web/"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M24 7.5c3 1 4.5 2.3 4.5 3.7 0 3-6.3 5.3-13.5 5.3S1.5 14.2 1.5 11.2c0-1.4 1.5-2.7 4.5-3.7"/><path d="M12 13.7l3 2.8-3 2.8"/><text x="15" y="10" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">360°</text></svg>Visite 360 complète</a>
+    <a class="btn g" href="#splats" style="margin-left:8px"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true" fill="currentColor"><ellipse cx="9" cy="9" rx="6" ry="3.6" transform="rotate(-25 9 9)" opacity=".9"/><ellipse cx="17.5" cy="7" rx="4" ry="2.4" transform="rotate(30 17.5 7)" opacity=".6"/><ellipse cx="15" cy="15" rx="6.5" ry="3" transform="rotate(15 15 15)" opacity=".75"/><ellipse cx="6" cy="16.5" rx="3" ry="1.8" transform="rotate(-50 6 16.5)" opacity=".5"/><ellipse cx="22" cy="14" rx="2.4" ry="1.4" transform="rotate(-20 22 14)" opacity=".45"/><circle cx="12.5" cy="3" r="1.3" opacity=".5"/></svg>Entrer dans les splats</a>
+  </div></div>
+</header>
+
+<style>
+.path{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:28px}
+.path div{background:var(--bg2);border-radius:12px;padding:18px}
+.path b{display:block;font-family:Syne;font-size:18px;margin-bottom:4px}
+.path span{color:var(--mute);font-size:14.5px}
+.path .x b{color:var(--acc)}
+</style>
+<section><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">Peut-on marcher dans un panorama ?</h2>
+  <div class="t rv">
+    <p>Photographe-opérateur 360°, j'ai réalisé environ 200 reportages pour <a href="https://yckprod.com/" data-embed target="_blank" rel="noopener">YCK PROD</a> : commerces et lieux publiés en visite virtuelle sur Google Maps.</p>
+    <p>En marge de UnitedXR à Bruxelles, j'organise un <a href="https://www.linkedin.com/feed/update/urn:li:activity:7537132829734830080/" target="_blank" rel="noopener">UnitedXR off</a>. Ce jour-là, je passe la journée avec <a href="https://www.linkedin.com/in/remymellet/" target="_blank" rel="noopener">Rémy Mellet</a> à filmer dans Bruxelles des scénettes à la manière des frères Lumière, avant de finir au VirtualPalace avec son rig de neuf caméras. Au métro Yser, nous tombons sur <a href="https://www.linkedin.com/in/nils-duval/" target="_blank" rel="noopener">Nils Duval</a>, photographe panoramiste depuis vingt ans, auteur de visites virtuelles pour de grandes institutions. Jusqu'à la gare du Midi, on ne parle que de splats. La discussion s'emballe et déborde dans le hall de Bruxelles-Midi bien après la descente du métro. Ensuite, Nils m'envoie sur LinkedIn le lien de son splat <a href="https://ndvx.fr/fb/monbillot/" target="_blank" rel="noopener">Mon Billot</a>.</p>
+    <p>On se quitte avec une double envie : partager l'aventure du splat 360, et en nourrir un workshop à proposer à <a href="https://enjmin.cnam.fr/immersity-1560201.kjsp" target="_blank" rel="noopener">Immersity</a>, les assises de la XR organisées à Angoulême par le <a href="https://www.magelis.org/" target="_blank" rel="noopener">Pôle Image Magelis</a>. Et une question simple : ces milliers de panoramas existants peuvent-ils devenir des scènes 3D navigables ?</p>
+    <p>J'ai fait les essais au <a href="https://www.virtualpalace.be" target="_blank" rel="noopener">VirtualPalace</a>, dans la salle de la collection permanente : un décor fixe, dense en objets, idéal pour un test.</p>
+  </div>
+  <div class="path rv">
+    <div><b>La rencontre</b><span>Une journée de tournage avec Rémy Mellet, puis Nils Duval au métro Yser, et une discussion qui finit dans le hall de Bruxelles-Midi.</span></div>
+    <div><b>La visite 360</b><span>Cinq panoramas Theta Z1 retouchés, reliés en visite. Réussie.</span></div>
+    <div class="x"><b>Les splats</b><span>Cinq essais dans Spirula Studio. Aucun exploitable.</span></div>
+    <div><b>Le Lab</b><span>Comprendre pourquoi, et ouvrir le lieu à ceux qui veulent essayer.</span></div>
+  </div>
+</div></section>
+
+<style>
+#cams{background:var(--bg2)}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.strip figure{flex:0 0 min(86%,720px);scroll-snap-align:start;margin:0}
+.strip img{aspect-ratio:16/9;object-fit:cover;background:#000}
+.nav{display:flex;gap:8px;margin:0 0 18px}
+</style>
+<section id="cams"><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">Ce que voit Spirula</h2>
+  <p class="t rv">Avant de calculer une scène, Spirula retrouve la position de chaque prise de vue. Chaque pyramide orange est une caméra. C'est là que tout se joue : une boucle serrée de positions donne de la profondeur, quelques points espacés n'en donnent presque pas.</p>
+  <p class="t rv">La version de décembre de <a href="https://github.com/harry7557558/spirula-studio" target="_blank" rel="noopener">Spirula Studio</a>, logiciel libre, a changé la donne en cours d'essais. Nouvelle interface, plus lisible, qui affiche l'avancement et les mesures de qualité pendant le calcul. Le calcul va enfin jusqu'au bout : la version précédente plantait dès les premières minutes, après 316 étapes sur les 30 000 prévues. Choix du modèle de caméra pour chaque dossier d'images, avec un mode « Panorama équirectangulaire » qui accepte les 360° entiers. Suppression réglable des nuages flottants. Une vue de contrôle qui place côte à côte la photo, le rendu calculé et la carte d'erreur. Et un visualiseur qui passe de la table tournante à la première personne, pour se promener dans la scène.</p>
+  <div class="nav"><button class="btn g" id="pv" aria-label="Image précédente">←</button><button class="btn g" id="nx" aria-label="Image suivante">→</button></div>
+  <div class="strip" id="strip">
+    <figure><img src="images/essai3-cameras-boucle-video.jpg" alt="Nuage de points de la salle et boucle de caméras orange"><figcaption>Essai 3. La vidéo 360 tournée autour de la table à la Ricoh Theta, sortie de son double fisheye puis découpée en vues : 1 324 positions en boucle.</figcaption></figure>
+    <figure><img src="images/essai4-cameras-panoramas.jpg" alt="Groupes de caméras alignés"><figcaption>Essai 4. Les panoramas seuls : des grappes de vues séparées par des vides.</figcaption></figure>
+    <figure><img src="images/essai5-cameras-equirect.jpg" alt="Cinq sphères de caméra"><figcaption>Essai 5. Cinq panoramas entiers, cinq sphères, 1,5 m entre chacune.</figcaption></figure>
+    <figure><img src="images/essai3-photo-rendu-erreur.jpg" alt="Photo, rendu et carte d'erreur"><figcaption>Le contrôle du logiciel : photo, rendu calculé, carte d'erreur.</figcaption></figure>
+  </div>
+</div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:26px;margin-top:26px}
+.grid2 article{background:var(--bg2);border-radius:14px;padding:18px}
+.grid2 img{aspect-ratio:16/10;object-fit:cover;margin-bottom:14px}
+</style>
+<section style="background:var(--bg2)"><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">Les premiers essais</h2>
+  <p class="t rv">Tout commence par le chemin le plus simple : donner à Spirula les panoramas tels qu'ils sortent d'un reportage. Le résultat dit tout de suite où est le problème.</p>
+  <div class="sp" id="splist0"></div>
+  <figure class="rv cut"><img src="images/essai1-decoupage.jpg" alt="Panorama de la salle avec les contours des 18 vues découpées"><img src="images/essai1-vues.jpg" alt="Six des dix-huit vues découpées dans le panorama"><figcaption>Le découpage d'un panorama par Claude : 8 vues à l'horizon (orange), 4 vers le plafond (bleu), 6 vers le sol (vert), chacune de 90°. En dessous, six de ces vues telles que Spirula les reçoit.</figcaption></figure>
+</div></section>
+<style>
+.sp{display:grid;gap:22px;margin-top:30px}
+.cut{margin:26px 0 0}.cut img+img{margin-top:8px}
+.view .p360{position:absolute;inset:0}
+.view .tours{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:6}.view .tours .btn{background:#140d1cb3}
+.view{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.view>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .4s}
+.view>img{position:absolute;inset:0;height:100%;object-fit:cover;border-radius:0;transition:opacity .4s}
+.view .go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.view .st{position:absolute;left:12px;bottom:12px;background:#000b;padding:6px 12px;border-radius:8px;font-size:13.5px}
+.view .fs{position:absolute;right:12px;bottom:12px;display:none;z-index:6}
+.view.live .fs{display:inline-flex}
+.view canvas{display:block}
+.card{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:820px){.card{grid-template-columns:minmax(0,1fr)}}
+.verdict{border-left:3px solid var(--acc);padding-left:14px;color:var(--ink)}
+.k{font-size:14px;color:var(--mute)}
+.kick{margin:0 0 6px;color:var(--acc);font-weight:600;font-size:14px}
+#splist h3{font-size:clamp(24px,3vw,32px)}
+</style>
+<section id="splats"><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">Entrez dans les splats</h2>
+  <p class="t rv">Voici trois scènes réellement calculées, allégées pour le web. Cliquez pour les charger, puis faites glisser pour tourner, molette ou pincement pour avancer, clic droit ou deux doigts pour vous déplacer. Chaque scène pèse environ 25 Mo. Gardez l'essai 5 pour la fin : vu depuis le bon endroit, il fait presque illusion.</p>
+  <div class="sp" id="splist"></div>
+</div></section>
+<section><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">La photo stéréo : du relief dans un seul panorama</h2>
+  <div class="grid2" style="grid-template-columns:minmax(0,1fr)"><article class="rv" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:center"><div class="view" id="s6" style="margin:0"><img src="images/essai6-stereo-anaglyphe.jpg" alt="Panorama en anaglyphe rouge-cyan"><div class="tours"><button class="btn g" id="ana"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M1 4h28" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.5" y="4" width="10.5" height="8" rx="2.5" fill="#e0262b" stroke="currentColor" stroke-width="1.4"/><rect x="17" y="4" width="10.5" height="8" rx="2.5" fill="#1fb6e6" stroke="currentColor" stroke-width="1.4"/><path d="M13 7c1.3-1.2 2.7-1.2 4 0" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Regarder en 360 avec des lunettes</button><button class="btn g" id="vr"><svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4h22a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-6l-2.5-3.5h-5L10 16H4a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 4 4z"/><path d="M8 4V2h14v2" stroke-linecap="round"/><circle cx="9" cy="10" r="2.2" fill="currentColor" stroke="none"/><circle cx="21" cy="10" r="2.2" fill="currentColor" stroke="none"/></svg>Ouvrir au casque</button></div><span class="st" id="vrst" hidden></span></div><div><h3>Essai 6, un seul panorama en stéréo</h3><p>Une profondeur estimée par intelligence artificielle, une image stéréoscopique pour casque VR. Avec des lunettes rouge-cyan, tournez dans la salle en relief. Dans le navigateur d'un casque VR, entrez dans la vue stéréo.</p><p class="verdict">Pas de déplacement possible, mais du relief, sans nouvelle prise de vue. Les panoramas existants pourraient en profiter.</p></div></article></div>
+</div></section>
+
+
+<style>
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+.lessons div{border-top:2px solid var(--acc);padding-top:12px}
+.lessons b{display:block;font-size:18px;margin-bottom:4px}
+.lessons span{color:var(--mute)}
+</style>
+<section><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">Ce que j'en retiens</h2>
+  <div class="lessons rv">
+    <div><b>Cinq positions justes ne font pas un volume</b><span>Spirula a bien retrouvé l'endroit exact de chaque panorama. Mais un panorama regarde tout depuis un seul point : chaque objet n'y est vu que sous un angle. Pour qu'un objet prenne du volume, il faut le voir depuis beaucoup de points proches. Cinq points à 1,5 m d'écart laissent des trous entre eux.</span></div>
+    <div><b>La vidéo aide à placer, pas à voir net</b><span>En tournant autour de la table, la vidéo donne 1 324 images très proches les unes des autres : Spirula les place toutes, c'est sa force. Mais une image de vidéo 360 est bien moins détaillée qu'une photo, et l'opérateur qui tient la caméra est sur chaque image : la scène reste floue et garde des traînées.</span></div>
+    <div><b>La note du logiciel trompe</b><span>L'essai 5 obtient une note presque parfaite depuis ses cinq points de vue, et se défait dès qu'on s'en éloigne. Seule la promenade dans la scène juge.</span></div>
+    <div><b>Le calcul coûte cher</b><span>De une à sept heures par essai sur un Mac M2 Max, et un calcul de vingt heures perdu en route. Le temps machine fait partie de l'expérience.</span></div>
+  </div>
+</div></section>
+
+<section style="background:var(--bg2)"><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">La suite</h2>
+  <div class="t rv">
+    <p>Si les panoramas ne suffisent pas, que faut-il de plus ? Prochain essai : la même salle en photogrammétrie, au Leica SL2 avec un 24 mm, une centaine de photos qui se recouvrent, à plusieurs hauteurs, sous un éclairage fixe. On saura alors si c'est la méthode ou le lieu qui résiste. Le résultat sera publié ici, réussi ou non.</p>
+    <p>Avec Nils Duval, Rémy Mellet et Lorenzo Carly, ces essais doivent nourrir un workshop à proposer à <a href="https://enjmin.cnam.fr/immersity-1560201.kjsp" target="_blank" rel="noopener">Immersity</a>, à Angoulême.</p>
+  </div>
+</div></section>
+
+<style>
+.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:24px}
+.ppl a{display:block;background:var(--bg2);border-radius:12px;padding:18px;color:var(--ink);text-decoration:none;min-height:44px}
+.ppl a:hover,.ppl a:focus-visible{outline:2px solid var(--acc)}
+.ppl .pc{background:var(--bg2);border-radius:12px;padding:18px}.ppl .pc a{display:inline;background:none;padding:0;min-height:0;color:inherit}.ppl .pc i a{color:var(--acc)}.ppl .pc span a{color:var(--acc)}.ppl .pc a.th{display:block;margin-top:12px}.ppl .pc a.th img{aspect-ratio:16/10;max-height:220px;object-fit:cover;object-position:center 20%}
+.ppl .pc a.tile{display:flex;flex-direction:column;justify-content:center;aspect-ratio:16/10;max-height:220px;border-radius:10px;background:radial-gradient(circle at 30% 30%,#5a3b78,#1a1022);color:var(--ink);font:700 24px Syne,sans-serif;padding:18px;text-decoration:none}.ppl .pc a.tile small{font:500 14px Inter,sans-serif;color:var(--acc);margin-top:6px}
+.ppl b{display:block;font-family:Syne;font-size:19px}
+.ppl span{color:var(--mute);font-size:14.5px}
+.ppl i{display:block;font-style:normal;color:var(--acc);font-size:13.5px;margin-top:8px}
+</style>
+<section><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">Ceux qui font le chemin</h2>
+  <p class="t rv">Le Lab est né de rencontres. Le récit du off est à lire et à poursuivre <a href="https://www.linkedin.com/feed/update/urn:li:activity:7537132829734830080/" target="_blank" rel="noopener">sur LinkedIn</a>.</p>
+  <div class="ppl rv">
+    <div class="pc"><b><a href="https://www.virtualpalace.be" target="_blank" rel="noopener">Eric Vauthier</a></b><span>Auteur du projet VirtualPalace, photographe-opérateur 360°, une trentaine d'années au service du patrimoine cinématographique. Il tient ce journal d'essais et ouvre le Lab du VirtualPalace. <a href="#tour360">Voir le tour de la table en vidéo 360</a>. Soumettez votre projet en envoyant <a href="mailto:ev@virtualpalace.be?subject=Proposition%20d%27exp%C3%A9rience%20%C2%B7%20VirtualPalace%20Lab&amp;body=Bonjour%20Eric%2C%0A%0AJe%20souhaite%20proposer%20une%20exp%C3%A9rience%20au%20VirtualPalace%20Lab.%0A%0AQui%20je%20suis%20%3A%0ALe%20projet%20%3A%0ALe%20mat%C3%A9riel%20que%20j%27apporte%20%3A%0ALes%20dates%20qui%20me%20conviennent%20%3A%0A%0AMerci%2C%0A">un e-mail à ev@virtualpalace.be</a> avec une proposition d'expérience.</span><div class="view" id="ev" style="margin-top:12px;aspect-ratio:16/10"><img src="images/eric-visite360.jpg" alt="La salle de la collection permanente du VirtualPalace en 360"> <button class="btn go" id="evgo"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M24 7.5c3 1 4.5 2.3 4.5 3.7 0 3-6.3 5.3-13.5 5.3S1.5 14.2 1.5 11.2c0-1.4 1.5-2.7 4.5-3.7"/><path d="M12 13.7l3 2.8-3 2.8"/><text x="15" y="10" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">360°</text></svg>Entrer en 360</button></div><i><a href="https://www.virtualpalace.be" target="_blank" rel="noopener">virtualpalace.be</a></i></div>
+    <div class="pc"><b><a href="https://www.linkedin.com/in/nils-duval/" target="_blank" rel="noopener">Nils Duval</a></b><span>Photographe panoramiste depuis vingt ans, visites virtuelles pour de grandes institutions. Compagnon de l'aventure du splat 360.</span><a href="https://ndvx.fr/fb/monbillot/" class="th" data-embed target="_blank" rel="noopener"><img src="images/nils-monbillot.jpg" alt="Mon Billot, splat de Nils Duval : atelier de bois vu en plongée"></a><i><a href="https://www.linkedin.com/in/nils-duval/" target="_blank" rel="noopener">LinkedIn</a></i></div>
+    <div class="pc"><b><a href="https://www.linkedin.com/in/remymellet/" target="_blank" rel="noopener">Rémy Mellet</a></b><span>Une journée à filmer Bruxelles à la manière des frères Lumière, terminée au VirtualPalace avec son rig de neuf caméras. Il a aussi fait sortir de son tableau le portrait de l'arrière-grand-mère d'Eric, Helène 't Hoen, en 3D générée par intelligence artificielle : à voir en <a href="https://superspl.at/scene/3321a65b" data-embed target="_blank" rel="noopener">splat sur SuperSplat</a>.</span><a href="https://superspl.at/scene/3321a65b" class="th" data-embed target="_blank" rel="noopener"><img src="images/portrait-arriere-grand-mere.jpg" alt="Portrait peint de Helène 't Hoen, arrière-grand-mère d'Eric Vauthier"></a><i><a href="https://www.linkedin.com/in/remymellet/" target="_blank" rel="noopener">LinkedIn</a></i></div>
+    <div class="pc"><b><a href="https://www.linkedin.com/in/lorenzo-carly/fr/" target="_blank" rel="noopener">Lorenzo Carly</a></b><span>Créateur XR basé à Berlin, invité passé par le Lab, rencontré à minuit sur le parking d'Immersity. Son court métrage <a href="https://arrival.space/modernlove" data-embed target="_blank" rel="noopener">Modern Love</a> devient un monde à explorer sur Arrival.Space : univers musical, photo-roman, nouvelle écriture immersive. Il est <a href="https://lorenzocarly.com/awards" target="_blank" rel="noopener">finaliste du prix Splat of the Year aux Polys 2026</a>. En octobre 2026, il fait des essais à la PortalCam et rappelle le prix du splat : un calcul lourd, que sa RTX 4070 et ses 8 Go de mémoire vidéo peinent à porter.</span><a href="https://arrival.space/modernlove" class="th" data-embed target="_blank" rel="noopener"><img src="images/modern-love.jpg" alt="Scène de Modern Love en splat"></a><i><a href="https://www.linkedin.com/in/lorenzo-carly/fr/" target="_blank" rel="noopener">LinkedIn</a></i></div>
+    <div class="pc"><b><a href="https://www.linkedin.com/in/yorick-chassigneux-ba93b88a/" target="_blank" rel="noopener">Yorick Chassigneux</a></b><span><a href="https://yckprod.com/" data-embed target="_blank" rel="noopener">YCK PROD</a>, Genève. Ses reportages 360° sont à l'origine de la question. <a href="https://yckprod.com/" data-embed target="_blank" rel="noopener">Votre reportage 3D à Bruxelles, à Paris, à Genève.</a></span><a href="https://yckprod.com/" class="th" data-embed target="_blank" rel="noopener"><img src="images/yckprod-site.jpg" alt="Site YCK PROD, visites 360°"></a><i><a href="https://www.linkedin.com/in/yorick-chassigneux-ba93b88a/" target="_blank" rel="noopener">LinkedIn</a></i></div>
+  </div>
+</div></section>
+
+<section id="tour360"><div class="w">
+  <img class="nd" src="images/logo-virtualpalace-3d.png" alt="">
+  <h2 class="rv">La vidéo 360 du tour de la table, à la Ricoh Theta portée à la main</h2>
+  <p class="t rv">Voici la vidéo d'où tout est parti : un tour de la table, caméra 360 à la main, en image équirectangulaire. C'est d'elle que Spirula a tiré les 1 324 images de l'essai 3. Lancez-la, puis faites glisser pour regarder autour de vous pendant que la caméra avance.</p>
+  <div class="view rv" id="tv" style="margin-top:22px"><img src="images/tour-table-poster.jpg" alt="Le salon du VirtualPalace dans la vidéo 360"><button class="btn go" id="tvgo"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M24 7.5c3 1 4.5 2.3 4.5 3.7 0 3-6.3 5.3-13.5 5.3S1.5 14.2 1.5 11.2c0-1.4 1.5-2.7 4.5-3.7"/><path d="M12 13.7l3 2.8-3 2.8"/><text x="15" y="10" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">360°</text></svg>Lancer la vidéo 360</button><span class="st" id="tvst" hidden></span></div>
+</div></section>
+
+<style>
+#next{background:var(--acc);color:#1a0e05}
+#next h2{color:#1a0e05}
+#next .btn{background:#1a0e05;color:#fff}
+#next .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:40px}
+</style>
+<style>
+#lab-form{display:grid;gap:12px;margin-top:16px;max-width:520px}
+#lab-form[hidden]{display:none}
+#lab-form label{display:grid;gap:4px;font-weight:600;font-size:15px}
+#lab-form input,#lab-form textarea{font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1.5px solid #1a0e05;background:#fff6ec;color:#1a0e05;min-height:44px}
+#lab-form input:focus-visible,#lab-form textarea:focus-visible{outline:3px solid #1a0e05;outline-offset:2px}
+#f-msg{margin:0;font-weight:600}
+</style>
+<section id="next"><div class="w cols">
+  <div class="rv"><h2>À vous</h2><p>Avez-vous réussi à convertir des panoramas 360° en splat ? Avec combien de points de vue, quel appareil, quel logiciel, combien d'heures de calcul ? Racontez-le en commentaire du récit sur LinkedIn : chaque réponse fera avancer ce journal.</p><a class="btn" href="https://www.linkedin.com/feed/update/urn:li:activity:7537132829734830080/">Répondre sur LinkedIn</a></div>
+  <div class="rv"><h2>Le Lab du VirtualPalace</h2><p>Le VirtualPalace ouvre ses salles comme studio de prise de vue et terrain d'essai pour la 3D, le 360°, le splat et la réalité virtuelle : décors fixes, salle de cinéma, collection d'objets. Créateurs, photographes, développeurs : venez tester votre matériel dans nos décors et montrer vos résultats sur grand écran. Soumettez votre projet en envoyant un e-mail avec une proposition d'expérience.</p><button class="btn" id="fopen" type="button">Proposer une expérience</button>
+<form id="lab-form" hidden novalidate>
+  <label>Nom<input id="f-nom" name="nom" required autocomplete="name"></label>
+  <label>E-mail<input id="f-mail" name="email" type="email" required autocomplete="email"></label>
+  <label>Votre projet<textarea id="f-projet" name="projet" rows="4" required></textarea></label>
+  <label>Matériel que vous apportez<input id="f-materiel" name="materiel"></label>
+  <label>Dates souhaitées<input id="f-dates" name="dates"></label>
+  <button class="btn" type="submit">Envoyer la proposition</button>
+  <p id="f-msg" role="status"></p>
+</form>
+<p style="margin-top:12px;font-weight:600">ev@virtualpalace.be</p></div>
+</div></section>
+
+<style>
+#lb{position:fixed;inset:0;z-index:50;background:#0a0710f2;display:none;flex-direction:column}
+#lb.on{display:flex}
+#lb .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px}
+#lb .bar a{color:var(--mute);font-size:14px}
+#lb iframe{flex:1;border:0;width:100%;background:#000}
+</style>
+<div id="lb" role="dialog" aria-label="Scène 3D"><div class="bar"><a id="lbo" href="#">Ouvrir dans un nouvel onglet</a><button class="btn" id="lbc">Fermer</button></div><iframe id="lbf" title="Scène 3D" allow="fullscreen; xr-spatial-tracking" allowfullscreen></iframe></div>
+
+<script type="module">
+{
+const el=document.getElementById('s6'),st=document.getElementById('vrst');
+document.getElementById('ana').onclick=()=>{let d=el.querySelector('.p360');if(!d){d=document.createElement('div');d.className='p360';el.insertBefore(d,el.querySelector('.tours'))}
+  try{pannellum.viewer(d,{type:'equirectangular',panorama:'images/essai6-stereo-anaglyphe.jpg',autoLoad:true,hfov:100,showControls:false})}catch(e){}};
+document.getElementById('vr').onclick=async()=>{
+  st.hidden=false;
+  let ok=false;try{ok=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr')}catch(e){}
+  if(!ok){st.textContent='Ouvrez cette page dans le navigateur d\'un casque VR, Meta Quest par exemple.';return}
+  st.textContent='Ouverture au casque…';
+  const T=await import('three');
+  const r=new T.WebGLRenderer({antialias:true});r.xr.enabled=true;
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(80,1,.1,100);
+  const tex=await new T.TextureLoader().loadAsync('images/stereo-tb.jpg');tex.colorSpace=T.SRGBColorSpace;
+  [[0.5,1],[0,2]].forEach(([oy,layer])=>{const t=tex.clone();t.needsUpdate=true;t.repeat.set(1,.5);t.offset.set(0,oy);
+    const g=new T.SphereGeometry(50,64,32);g.scale(-1,1,1);const m=new T.Mesh(g,new T.MeshBasicMaterial({map:t}));m.rotation.y=-Math.PI/2;m.layers.set(layer);sc.add(m)});
+  cam.layers.enable(1);
+  const sess=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+  await r.xr.setSession(sess);r.setAnimationLoop(()=>r.render(sc,cam));st.hidden=true;
+  sess.addEventListener('end',()=>{r.setAnimationLoop(null);r.dispose()});
+};
+}
+</script>
+<script type="module">
+{
+const el=document.getElementById('tv'),st=document.getElementById('tvst'),go=document.getElementById('tvgo');
+go.onclick=async()=>{go.hidden=true;st.hidden=false;st.textContent='Chargement de la vidéo…';
+  const T=await import('three');
+  const v=document.createElement('video');v.src='images/tour-table-360-web.mp4';v.loop=true;v.muted=true;v.playsInline=true;v.crossOrigin='anonymous';
+  const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+  const host=document.createElement('div');host.className='p360';el.appendChild(host);host.appendChild(r.domElement);
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(80,1,.1,100);
+  const tex=new T.VideoTexture(v);tex.colorSpace=T.SRGBColorSpace;
+  const g=new T.SphereGeometry(50,64,32);g.scale(-1,1,1);const m=new T.Mesh(g,new T.MeshBasicMaterial({map:tex}));m.rotation.y=-Math.PI/2;sc.add(m);
+  let yaw=0,pitch=0,drag=null;
+  const size=()=>{const w=host.clientWidth,h=host.clientHeight;r.setSize(w,h,false);r.domElement.style.width='100%';r.domElement.style.height='100%';cam.aspect=w/h;cam.updateProjectionMatrix()};
+  new ResizeObserver(size).observe(host);size();
+  host.style.touchAction='none';host.style.cursor='grab';
+  host.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,yaw,pitch];host.setPointerCapture(e.pointerId)});
+  host.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.25;pitch=Math.max(-85,Math.min(85,drag[3]+(e.clientY-drag[1])*.25))});
+  host.addEventListener('pointerup',()=>drag=null);
+  host.addEventListener('wheel',e=>{e.preventDefault();cam.fov=Math.max(40,Math.min(100,cam.fov+e.deltaY*.05));cam.updateProjectionMatrix()},{passive:false});
+  r.setAnimationLoop(()=>{const p=T.MathUtils.degToRad(pitch),y=T.MathUtils.degToRad(yaw);cam.lookAt(Math.cos(p)*Math.sin(y),Math.sin(p),-Math.cos(p)*Math.cos(y));r.render(sc,cam)});
+  try{await v.play();st.textContent='Faites glisser pour regarder autour de vous';setTimeout(()=>st.hidden=true,5000)}catch(e){st.textContent='Touchez la vidéo pour la lancer';host.addEventListener('click',()=>v.play(),{once:true})}
+};
+}
+</script>
+<script>
+{
+const KEY='cd6a1429-6622-4c94-923f-bdc6d74d66c3';/* clé publique Web3Forms, envoi vers ev@virtualpalace.be */
+const f=document.getElementById('lab-form'),msg=document.getElementById('f-msg');
+document.getElementById('fopen').onclick=()=>{f.hidden=false;document.getElementById('fopen').hidden=true;document.getElementById('f-nom').focus()};
+f.addEventListener('submit',async e=>{e.preventDefault();
+  if(!f.checkValidity()){msg.textContent='Merci de remplir le nom, l\'e-mail et le projet.';return}
+  const d=Object.fromEntries(new FormData(f));
+  const corps=`Nom : ${d.nom}\nE-mail : ${d.email}\n\nProjet :\n${d.projet}\n\nMatériel : ${d.materiel}\nDates : ${d.dates}`;
+  if(KEY){msg.textContent='Envoi en cours…';
+    try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:'Proposition d\'expérience · VirtualPalace Lab',from_name:d.nom,replyto:d.email,message:corps})});
+      const j=await r.json();if(j.success){msg.textContent='Merci, votre proposition est bien envoyée. Eric vous répondra.';f.reset();return}}catch(err){}
+  }
+  location.href='mailto:ev@virtualpalace.be?subject='+encodeURIComponent('Proposition d\'expérience · VirtualPalace Lab')+'&body='+encodeURIComponent(corps);
+  msg.textContent='Votre messagerie s\'ouvre avec la proposition remplie. Sinon, écrivez à ev@virtualpalace.be.';
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#lab-form input,#lab-form textarea').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b){e.value=b;if($('lab-form').hidden){$('lab-form').hidden=false;$('fopen').hidden=true}}})})</script>
+<footer class="w" style="padding:28px 20px;color:var(--mute);font-size:13.5px">Eric Vauthier, <a href="https://www.virtualpalace.be" target="_blank" rel="noopener">VirtualPalace</a>, Bruxelles. Splats calculés avec Spirula Studio, logiciel libre, sur un Mac M2 Max.</footer>
+
+<script src="lib/pannellum.js"></script>
+<script>
+{
+  try{pannellum.viewer('pano',{type:'equirectangular',panorama:'images/pano-salon.jpg',autoLoad:true,autoRotate:-2,showControls:false,hfov:105,pitch:-4,yaw:0,mouseZoom:false})}catch(e){document.getElementById('pano').style.background='url(images/pano-salon.jpg) center/cover'}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.15});
+  document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+  const strip=document.getElementById('strip'),step=d=>strip.scrollBy({left:d*strip.clientWidth*.8,behavior:'smooth'});
+  document.getElementById('pv').onclick=()=>step(-1);document.getElementById('nx').onclick=()=>step(1);
+  const lb=document.getElementById('lb'),lbf=document.getElementById('lbf'),lbo=document.getElementById('lbo');
+  let canEmbed=true;try{canEmbed=window.self===window.top}catch(e){canEmbed=false}
+  if(canEmbed)document.querySelectorAll('a[data-embed]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();lbf.src=a.href;lbo.href=a.href;lb.classList.add('on');document.getElementById('lbc').focus()}));
+  const close=()=>{lb.classList.remove('on');lbf.src='about:blank'};
+  document.getElementById('lbc').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape'&&lb.classList.contains('on'))close()});
+  const ev=document.getElementById('ev');document.getElementById('evgo').onclick=()=>{const d=document.createElement('div');d.className='p360';ev.appendChild(d);document.getElementById('evgo').hidden=true;
+    try{pannellum.viewer(d,{type:'equirectangular',panorama:'images/pano-salon.jpg',autoLoad:true,autoRotate:-3,hfov:100,showControls:false})}catch(e){}};
+  strip.tabIndex=0;strip.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+}
+</script>
+<script type="module">
+const S0=[
+ {id:'s1',box:'splist0',f:'splats/essai1-panos-decoupes.splat',img:'images/poster-essai1.jpg',n:'Essai 1 · les panoramas découpés par Claude',t:'Net au point de prise de vue, éclaté au premier pas',
+  p:'Spirula attend des photos ordinaires, pas des panoramas. Claude a donc découpé chacun des neuf panoramas en 18 vues de 90°, comme 18 photos prises au 18 mm depuis le même point (schéma ci-dessous). Spirula en place 107 sur 162, en deux groupes qui ne se rejoignent pas.',
+  v:'Entrez : face à la fenêtre, tout est net. Faites un pas de côté, et la salle explose.',k:'162 vues, 1 million de splats',
+  pos:[0.03,-0.08,0],at:[0.4,-0.33,0]},
+ {id:'s2',box:'splist0',f:'splats/essai2-chambre.splat',img:'images/essai2-chambre.jpg',n:'Essai 2 · la chambre photographique du XIXe siècle',t:'Superbe en 360, fragile en volume',
+  p:'Deux panoramas pris à l\'intérieur d\'une chambre photographique de la collection, un lieu où personne ne peut entrer. En 360, le résultat est saisissant : ouvrez les vues 6 et 7 de la visite. En splat, l\'intérieur tient depuis le point de prise de vue, puis se défait.',
+  v:'Deux points de vue ne font pas un espace.',k:'2 panoramas, 36 vues',
+  pos:[-0.85,0.777,0.147],at:[-1.25,0.777,0.147],tours:[['Vue 6 en 360','images/tour-vue6.jpg'],['Vue 7 en 360','images/tour-vue7.jpg']]}
+];
+const S=[
+ {id:'s3',f:'splats/essai3-video.splat',img:'images/poster-essai3.jpg',vid:'images/essai3-video.mp4',n:'Essai 3 · la vidéo 360 autour de la table',t:'Le meilleur des cinq : on fait enfin le tour de la table',
+  p:'Une vidéo 360 tournée en boucle autour de la table à la Ricoh Theta, sortie de son double fisheye en image équirectangulaire, découpée en vues, nettoyée de l\'opérateur et ajoutée aux panoramas. Spirula place 1 324 images dans un seul modèle. C\'est le seul essai où chaque objet est vu sous des dizaines d\'angles, à quelques centimètres d\'écart : la pièce prend vraiment du volume.',
+  v:'La preuve que le nombre de points de vue fait le volume. Reste un voile de flou : chaque image de vidéo 360 est moins détaillée qu\'une photo, et l\'opérateur y laisse sa trace.',k:'1 million de splats, 1 h 07 de calcul',
+  pos:[-0.533,0.19,0.013],at:[-0.15,0.09,0]},
+ {id:'s4',f:'splats/essai4-panos.splat',img:'images/poster-essai4.jpg',vid:'images/essai4-video.mp4',n:'Essai 4 · les panoramas seuls',t:'Net à chaque station, défait entre elles',
+  p:'Les seules vues des panoramas, placées grâce aux positions trouvées par la vidéo.',
+  v:'Net depuis chaque point de prise de vue, défait dès qu\'on s\'en éloigne.',k:'2 millions de splats, 2 h 02 de calcul',
+  pos:[-0.533,0.19,0.013],at:[-0.15,0.09,0]},
+ {id:'s5',f:'splats/essai5-equirect.splat',img:'images/poster-essai5.jpg',vid:'images/essai5-video.mp4',n:'Essai 5 · les panoramas entiers',t:'Parfait face à la fenêtre, brouillard au premier pas',
+  p:'Les cinq panoramas donnés entiers au logiciel, en mode équirectangulaire, comme le recommande Nils Duval. Les cinq sont placés. Regardez vers la fenêtre, puis faites un pas de côté.',
+  v:'Le plus lisible depuis les points de prise de vue, avec une note presque parfaite. Mais l\'espace entre eux reste un brouillard.',k:'2 millions de splats, 6 h 51 de calcul',
+  pos:[0.2,-0.25,0.1],at:[0.2,0.15,0.06]}
+];
+const I360='<svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M24 7.5c3 1 4.5 2.3 4.5 3.7 0 3-6.3 5.3-13.5 5.3S1.5 14.2 1.5 11.2c0-1.4 1.5-2.7 4.5-3.7"/><path d="M12 13.7l3 2.8-3 2.8"/><text x="15" y="10" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">360°</text></svg>',ISPL='<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true" fill="currentColor"><ellipse cx="9" cy="9" rx="6" ry="3.6" transform="rotate(-25 9 9)" opacity=".9"/><ellipse cx="17.5" cy="7" rx="4" ry="2.4" transform="rotate(30 17.5 7)" opacity=".6"/><ellipse cx="15" cy="15" rx="6.5" ry="3" transform="rotate(15 15 15)" opacity=".75"/><ellipse cx="6" cy="16.5" rx="3" ry="1.8" transform="rotate(-50 6 16.5)" opacity=".5"/><ellipse cx="22" cy="14" rx="2.4" ry="1.4" transform="rotate(-20 22 14)" opacity=".45"/><circle cx="12.5" cy="3" r="1.3" opacity=".5"/></svg>';
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const card=s=>`<div class="card rv on"><div class="view" id="${s.id}">${s.vid?`<video src="${s.vid}" poster="${s.img}" autoplay muted loop playsinline aria-label="Travelling dans le splat"></video>`:`<img src="${s.img}" alt="Aperçu du splat">`}<button class="btn go">${ISPL}Entrer dans le splat</button><button class="btn g fs" aria-label="Plein écran">Plein écran</button><span class="st" hidden></span>${s.tours?`<div class="tours">${s.tours.map((t,i)=>`<button class="btn g tr" data-i="${i}">${I360}${esc(t[0])}</button>`).join('')}<button class="btn g sp1">${ISPL}Le splat</button></div>`:''}</div><div><p class="kick">${esc(s.n)}</p><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p><p class="verdict">${esc(s.v)}</p><p class="k">${esc(s.k)}</p></div></div>`;
+document.getElementById('splist0').innerHTML=S0.map(card).join('');document.getElementById('splist').innerHTML=S.map(card).join('');
+let G,cur;
+async function open(s){
+  const el=document.getElementById(s.id),st=el.querySelector('.st'),go=el.querySelector('.go');
+  go.hidden=true;st.hidden=false;st.textContent='Chargement de la bibliothèque…';
+  try{
+    G=G||await import('gs3d');
+    if(cur){try{await cur.v.dispose()}catch(e){}cur.el.classList.remove('live');cur.el.querySelector('img,video').style.opacity=1;cur.el.querySelector('.go').hidden=false;cur.el.querySelector('.st').hidden=true}
+    const host=document.createElement('div');host.style.cssText='position:absolute;inset:0';el.appendChild(host);
+    const v=new G.Viewer({rootElement:host,cameraUp:[0,0,1],initialCameraPosition:s.pos,initialCameraLookAt:s.at,sharedMemoryForWorkers:false,gpuAcceleratedSort:false,dynamicScene:false});
+    v.updateFocusMarker=function(){};cur={v,el};
+    await v.addSplatScene(s.f,{format:G.SceneFormat.Splat,showLoadingUI:false,splatAlphaRemovalThreshold:5,
+      onProgress:(p,l,stage)=>{st.textContent=stage===0?`Téléchargement ${Math.round(p)} %`:'Préparation de la scène…'}});
+    v.start();el.querySelector('img,video').style.opacity=0;el.classList.add('live');
+    st.textContent='Glissez pour tourner · molette pour avancer · clic droit pour vous déplacer';
+    setTimeout(()=>{st.hidden=true},6000);
+  }catch(e){st.textContent='Ce navigateur n\'a pas pu afficher la scène.';go.hidden=false}
+}
+S0.concat(S).forEach(s=>{const el=document.getElementById(s.id);
+  el.querySelectorAll('.tr').forEach(b=>b.onclick=()=>{let d=el.querySelector('.p360');if(!d){d=document.createElement('div');d.className='p360';el.appendChild(d)}d.innerHTML='';
+    try{pannellum.viewer(d,{type:'equirectangular',panorama:s.tours[b.dataset.i][1],autoLoad:true,hfov:100,showControls:false})}catch(e){}el.querySelector('.go').hidden=true;el.querySelector('.tours').style.zIndex=5});
+  el.querySelector('.go').onclick=()=>open(s);
+  const sp1=el.querySelector('.sp1');if(sp1)sp1.onclick=()=>{el.querySelector('.p360')?.remove();open(s)};
+  el.querySelector('.fs').onclick=()=>{try{el.requestFullscreen().catch(()=>{})}catch(e){}}});
+</script>
+</body>
+</html>
