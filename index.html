@@ -308,7 +308,9 @@ f.addEventListener('submit',async e=>{e.preventDefault();
 <script src="lib/pannellum.js"></script>
 <script>
 {
-  try{pannellum.viewer('pano',{type:'equirectangular',panorama:'images/pano-salon.jpg',autoLoad:true,autoRotate:-2,showControls:false,hfov:105,pitch:-4,yaw:0,mouseZoom:false})}catch(e){document.getElementById('pano').style.background='url(images/pano-salon.jpg) center/cover'}
+  const gl=(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}})();
+  if(!gl)document.getElementById('pano').style.background='url(images/pano-salon.jpg) center/cover';
+  else try{pannellum.viewer('pano',{type:'equirectangular',panorama:'images/pano-salon.jpg',autoLoad:true,autoRotate:-2,showControls:false,hfov:105,pitch:-4,yaw:0,mouseZoom:false})}catch(e){document.getElementById('pano').style.background='url(images/pano-salon.jpg) center/cover'}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.15});
   document.querySelectorAll('.rv').forEach(el=>io.observe(el));
   const strip=document.getElementById('strip'),step=d=>strip.scrollBy({left:d*strip.clientWidth*.8,behavior:'smooth'});
