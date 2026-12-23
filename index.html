@@ -211,20 +211,22 @@ figcaption{font-size:13.5px;color:var(--mute);margin-top:8px}
 #lab-form{display:grid;gap:12px;margin-top:16px;max-width:520px}
 #lab-form[hidden]{display:none}
 #lab-form label{display:grid;gap:4px;font-weight:600;font-size:15px}
-#lab-form input,#lab-form textarea{font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1.5px solid #1a0e05;background:#fff6ec;color:#1a0e05;min-height:44px}
-#lab-form input:focus-visible,#lab-form textarea:focus-visible{outline:3px solid #1a0e05;outline-offset:2px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#lab-form input,#lab-form textarea,#lab-form select{font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1.5px solid #1a0e05;background:#fff6ec;color:#1a0e05;min-height:44px}
+#lab-form input:focus-visible,#lab-form textarea:focus-visible,#lab-form select:focus-visible{outline:3px solid #1a0e05;outline-offset:2px}
 #f-msg{margin:0;font-weight:600}
 </style>
 <section id="next"><div class="w cols">
   <div class="rv"><h2>À vous</h2><p>Avez-vous réussi à convertir des panoramas 360° en splat ? Avec combien de points de vue, quel appareil, quel logiciel, combien d'heures de calcul ? Racontez-le en commentaire du récit sur LinkedIn : chaque réponse fera avancer ce journal.</p><a class="btn" href="https://www.linkedin.com/feed/update/urn:li:activity:7537132829734830080/">Répondre sur LinkedIn</a></div>
-  <div class="rv"><h2>Le Lab du VirtualPalace</h2><p>Le VirtualPalace ouvre ses salles comme studio de prise de vue et terrain d'essai pour la 3D, le 360°, le splat et la réalité virtuelle : décors fixes, salle de cinéma, collection d'objets. Créateurs, photographes, développeurs : venez tester votre matériel dans nos décors et montrer vos résultats sur grand écran. Soumettez votre projet en envoyant un e-mail avec une proposition d'expérience.</p><button class="btn" id="fopen" type="button">Proposer une expérience</button>
+  <div class="rv"><h2>Le Lab du VirtualPalace</h2><p>Le VirtualPalace ouvre ses salles comme studio de prise de vue et terrain d'essai pour la 3D, le 360°, le splat et la réalité virtuelle : décors fixes, salle de cinéma, collection d'objets. Créateurs, photographes, développeurs : venez tester votre matériel dans nos décors et montrer vos résultats sur grand écran. Proposez une expérience, ou demandez un reportage panoramique 360 de votre lieu.</p><button class="btn" id="fopen" type="button">Proposer une expérience ou un reportage 360</button>
 <form id="lab-form" hidden novalidate>
+  <label>Votre demande<select id="f-type" name="type"><option>Une expérience au Lab</option><option>Un reportage panoramique 360</option></select></label>
   <label>Nom<input id="f-nom" name="nom" required autocomplete="name"></label>
   <label>E-mail<input id="f-mail" name="email" type="email" required autocomplete="email"></label>
-  <label>Votre projet<textarea id="f-projet" name="projet" rows="4" required></textarea></label>
+  <label>Votre projet ou le lieu à photographier<textarea id="f-projet" name="projet" rows="4" required></textarea></label>
   <label>Matériel que vous apportez<input id="f-materiel" name="materiel"></label>
-  <label>Dates souhaitées<input id="f-dates" name="dates"></label>
-  <button class="btn" type="submit">Envoyer la proposition</button>
+  <div class="dates"><label>Du<input id="f-du" name="du" type="date"></label><label>Au<input id="f-au" name="au" type="date"></label></div>
+  <button class="btn" type="submit">Envoyer la demande</button>
   <p id="f-msg" role="status"></p>
 </form>
 <p style="margin-top:12px;font-weight:600">ev@virtualpalace.be</p></div>
@@ -290,21 +292,23 @@ go.onclick=async()=>{go.hidden=true;st.hidden=false;st.textContent='Chargement d
 {
 const KEY='cd6a1429-6622-4c94-923f-bdc6d74d66c3';/* clé publique Web3Forms, envoi vers ev@virtualpalace.be */
 const f=document.getElementById('lab-form'),msg=document.getElementById('f-msg');
+{const t=new Date(),z=x=>String(x).padStart(2,'0'),today=`${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`,du=document.getElementById('f-du'),au=document.getElementById('f-au');du.min=au.min=today;du.addEventListener('change',()=>{au.min=du.value||today;if(au.value&&au.value<du.value)au.value=du.value})}
 document.getElementById('fopen').onclick=()=>{f.hidden=false;document.getElementById('fopen').hidden=true;document.getElementById('f-nom').focus()};
 f.addEventListener('submit',async e=>{e.preventDefault();
   if(!f.checkValidity()){msg.textContent='Merci de remplir le nom, l\'e-mail et le projet.';return}
   const d=Object.fromEntries(new FormData(f));
-  const corps=`Nom : ${d.nom}\nE-mail : ${d.email}\n\nProjet :\n${d.projet}\n\nMatériel : ${d.materiel}\nDates : ${d.dates}`;
+  const corps=`Demande : ${d.type}\nNom : ${d.nom}\nE-mail : ${d.email}\n\nProjet ou lieu :\n${d.projet}\n\nMatériel : ${d.materiel}\nDates souhaitées : du ${d.du||'?'} au ${d.au||'?'}`;
+  const sujet=(d.type.startsWith('Un reportage')?'Demande de reportage 360':'Proposition d\'expérience')+' · VirtualPalace Lab';
   if(KEY){msg.textContent='Envoi en cours…';
-    try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:'Proposition d\'expérience · VirtualPalace Lab',from_name:d.nom,replyto:d.email,message:corps})});
-      const j=await r.json();if(j.success){msg.textContent='Merci, votre proposition est bien envoyée. Eric vous répondra.';f.reset();return}}catch(err){}
+    try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:sujet,from_name:d.nom,replyto:d.email,message:corps})});
+      const j=await r.json();if(j.success){msg.textContent='Merci, votre demande est bien envoyée. Eric vous répondra.';f.reset();return}}catch(err){}
   }
-  location.href='mailto:ev@virtualpalace.be?subject='+encodeURIComponent('Proposition d\'expérience · VirtualPalace Lab')+'&body='+encodeURIComponent(corps);
+  location.href='mailto:ev@virtualpalace.be?subject='+encodeURIComponent(sujet)+'&body='+encodeURIComponent(corps);
   msg.textContent='Votre messagerie s\'ouvre avec la proposition remplie. Sinon, écrivez à ev@virtualpalace.be.';
 });
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#lab-form input,#lab-form textarea').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b){e.value=b;if($('lab-form').hidden){$('lab-form').hidden=false;$('fopen').hidden=true}}})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#lab-form input,#lab-form textarea,#lab-form select').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b){e.value=b;if($('lab-form').hidden){$('lab-form').hidden=false;$('fopen').hidden=true}}})})</script>
 <footer class="w" style="padding:28px 20px;color:var(--mute);font-size:13.5px">Eric Vauthier, <a href="https://www.virtualpalace.be" target="_blank" rel="noopener">VirtualPalace</a>, Bruxelles. Splats calculés avec Spirula Studio, logiciel libre, sur un Mac M2 Max.</footer>
 
 <script src="lib/pannellum.js"></script>
