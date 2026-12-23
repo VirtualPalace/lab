@@ -39,13 +39,13 @@ figcaption{font-size:13.5px;color:var(--mute);margin-top:8px}
 #hero .tip{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;background:#001c32cc;color:#fff;padding:12px 20px;border-radius:999px;font-size:16px;font-weight:600;pointer-events:none;animation:tp 2.4s ease-in-out infinite;transition:opacity .6s}
 #hero .tip.off{opacity:0}
 @keyframes tp{50%{box-shadow:0 0 0 10px #ff8a2a33}}
-#hero .mark{position:absolute;top:18px;left:20px;width:clamp(150px,20vw,250px);border-radius:0;filter:drop-shadow(0 1px 8px #000c);pointer-events:none}
+#hero .mark-a{position:absolute;top:18px;left:20px;z-index:6;display:block;line-height:0}#hero .mark{display:block;width:clamp(150px,20vw,250px);border-radius:0;filter:drop-shadow(0 1px 8px #000c)}
 .nd{width:clamp(100px,12vw,150px);border-radius:0;margin:0 0 10px -6px;animation:fl 7s ease-in-out infinite}
 @keyframes fl{50%{transform:translate(8px,-8px)}}
 </style>
 <header id="hero">
   <div id="pano"></div>
-  <img class="mark" src="images/logo-virtualpalace-blanc.png" alt="VirtualPalace">
+  <a class="mark-a" href="https://www.virtualpalace.be" target="_blank" rel="noopener" title="Aller sur virtualpalace.be"><img class="mark" src="images/logo-virtualpalace-blanc.png" alt="VirtualPalace"></a>
   <span class="tip"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M24 7.5c3 1 4.5 2.3 4.5 3.7 0 3-6.3 5.3-13.5 5.3S1.5 14.2 1.5 11.2c0-1.4 1.5-2.7 4.5-3.7"/><path d="M12 13.7l3 2.8-3 2.8"/><text x="15" y="10" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">360°</text></svg>Glissez pour tourner dans la salle</span>
   <div class="ov"><div class="w">
     <h1>VirtualPalace Lab</h1>
